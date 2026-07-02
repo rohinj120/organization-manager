@@ -533,40 +533,67 @@ export function History() {
     </div>
   );
 }
-export function Chat() {
-  const { user } = useAuth();
+export function ChatList() {
   const [users, setUsers] = useState([]);
-  const [selected, setSelected] = useState(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    api.get('/chat-users').then(setUsers);
+  }, []);
+
+  return (
+    <div className="chat-list-page">
+      <h3>Chats</h3>
+      <div className="chat-sidebar">
+        {users.map(u => (
+          <div
+            key={u.id}
+            className="chat-user"
+            onClick={() => navigate(`/chat/${u.id}`)}
+          >
+            <span className="chat-username">{u.username}</span>
+            <span className="badge">{u.role}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function ChatRoom() {
+  const { userId } = useParams();
+  const { user } = useAuth();
+  const [otherUser, setOtherUser] = useState(null);
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState('');
   const ws = useRef(null);
   const bottomRef = useRef(null);
+  const navigate = useNavigate();
+
   useEffect(() => {
-    api.get('/chat-users').then(setUsers);
+    api.get('/chat-users').then(users => {
+      setOtherUser(users.find(u => String(u.id) === String(userId)) || null);
+    });
+  }, [userId]);
+
+  useEffect(() => {
     const token = localStorage.getItem('token');
     const socket = io(import.meta.env.VITE_API_URL?.replace(/\/api$/, '') || 'http://127.0.0.1:4000', {
       auth: { token }
     });
     socket.on('receive_message', (msg) => {
-      setMessages(prev => {
-        if (prev.some(m => m.id === msg.id)) return prev;
-        return [...prev, msg];
-      });
+      const otherId = Number(userId);
+      if (msg.from !== otherId && msg.to !== otherId) return;
+      setMessages(prev => prev.some(m => m.id === msg.id) ? prev : [...prev, msg]);
     });
     ws.current = socket;
     return () => socket.disconnect();
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
-    if (!selected) return;
-    api.get(`/messages/${selected.id}`).then(fetched => {
-      setMessages(prev => {
-        const ids = new Set(fetched.map(m => m.id));
-        const liveOnly = prev.filter(m => !ids.has(m.id));
-        return [...fetched, ...liveOnly];
-      });
-    });
-  }, [selected]);
+    setMessages([]);
+    api.get(`/messages/${userId}`).then(setMessages);
+  }, [userId]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -574,71 +601,44 @@ export function Chat() {
 
   const send = (e) => {
     e.preventDefault();
-    if (!text.trim() || !selected || !ws.current) return;
-    ws.current.emit('send_message', { to: selected.id, text });
+    if (!text.trim() || !ws.current) return;
+    ws.current.emit('send_message', { to: Number(userId), text });
     setText('');
   };
 
-  const visibleMessages = messages.filter(
-    m =>
-      (m.from === user.id && m.to === selected?.id) ||
-      (m.from === selected?.id && m.to === user.id)
-  );
-
   return (
-    <div className="chat-layout">
+    <div className="chat-window chat-room-page">
+      <div className="chat-header">
+        <button type="button" className="chat-back" onClick={() => navigate('/chat')}>←</button>
+        {otherUser ? (
+          <>{otherUser.username} <span className="badge">{otherUser.role}</span></>
+        ) : 'Loading…'}
+      </div>
 
-      <div className="chat-sidebar">
-        <h3>People</h3>
-        {users.map(u => (
+      <div className="chat-messages">
+        {messages.map(m => (
           <div
-            key={u.id}
-            className={`chat-user ${selected?.id === u.id ? 'active' : ''}`}
-            onClick={() => setSelected(u)}
+            key={m.id}
+            className={`chat-bubble ${m.from === user.id ? 'mine' : 'theirs'}`}
           >
-            <span className="chat-username">{u.username}</span>
-            <span className="badge">{u.role}</span>
+            <span className="bubble-text">{m.text}</span>
+            <span className="bubble-time">
+              {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </span>
           </div>
         ))}
+        <div ref={bottomRef} />
       </div>
 
-      <div className="chat-window">
-        {!selected ? (
-          <div className="chat-empty">Select a person to start chatting</div>
-        ) : (
-          <>
-            <div className="chat-header">
-              {selected.username} <span className="badge">{selected.role}</span>
-            </div>
-
-            <div className="chat-messages">
-              {visibleMessages.map(m => (
-                <div
-                  key={m.id}
-                  className={`chat-bubble ${m.from === user.id ? 'mine' : 'theirs'}`}
-                >
-                  <span className="bubble-text">{m.text}</span>
-                  <span className="bubble-time">
-                    {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  </span>
-                </div>
-              ))}
-              <div ref={bottomRef} />
-            </div>
-
-            <form className="chat-input-row" onSubmit={send}>
-              <input
-                value={text}
-                onChange={e => setText(e.target.value)}
-                placeholder="Type a message…"
-                autoFocus
-              />
-              <button type="submit">Send</button>
-            </form>
-          </>
-        )}
-      </div>
-
+      <form className="chat-input-row" onSubmit={send}>
+        <input
+          value={text}
+          onChange={e => setText(e.target.value)}
+          placeholder="Type a message…"
+          autoFocus
+        />
+        <button type="submit">Send</button>
+      </form>
     </div>
   );
 }

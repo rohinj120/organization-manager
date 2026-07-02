@@ -1,67 +1,45 @@
-import { useState, useEffect } from 'react';
-import {
-  Routes,
-  Route,
-  Link,
-  Navigate,
+import { useState, useEffect } from "react";
+import{
+  Routes, 
+  Route, 
+  Link, 
+  Navigate, 
+  UseNavigate,
   useNavigate
 } from 'react-router-dom';
-
-import { api } from './api.js';
-
-import {
+import {api} from './api.js';
+import{
   AuthContext,
   useAuth
 } from './auth.jsx';
-
 import {
-  Login,
-  Users,
+  Login, 
+  Users, 
   Departments,
-  Transfer,
-  History,
-  Chat
-} from './pages.jsx';
-
-
-
+  Transfer, 
+  History, 
+  ChatList, 
+  ChatRoom,
+} from './pages.jsx'
 export default function App() {
-
   const [user, setUser] = useState(null);
-
   const [loading, setLoading] = useState(true);
-
   useEffect(() => {
-
     api.get('/me')
       .then(setUser)
       .catch(() => setUser(null))
       .finally(() => setLoading(false));
-
   }, []);
-
   if (loading) {
-
     return (
       <div className="loading">
-        Loading…
+        Loading...
       </div>
     );
   }
-
-  const landingFor = (u) => {
-
-    if (u.role === 'Employee') {
-      return '/history';
-    }
-
-    return '/users';
-  };
-
   const notEmployee = (u) => {
     return u.role !== 'Employee';
   };
-
   return (
 
     <AuthContext.Provider value={{ user, setUser }}>
@@ -123,7 +101,16 @@ export default function App() {
             path="/chat"
             element={
               user
-                ? <Chat />
+                ? <ChatList />
+                : <Navigate to="/login" />
+            }
+            />
+
+          <Route
+            path="/chat/:userId"
+            element={
+              user
+                ? <ChatRoom />
                 : <Navigate to="/login" />
             }
             />
@@ -143,61 +130,40 @@ export default function App() {
     </AuthContext.Provider>
   );
 }
-
-
 function NavBar() {
-
-  const { user, setUser } = useAuth();
-
+  const {user, setUser} = useAuth();
   const nav = useNavigate();
-
   const logout = async () => {
-
     localStorage.removeItem('token');
-
     setUser(null);
-
     nav('/login');
   };
-
   return (
-
     <nav className="navbar">
-
       {(user.role === 'Admin' ||
         user.role === 'Manager') && (
-
-        <Link to="/users">
-          Users
+        <Link to= "/users">
+            Users
         </Link>
       )}
-
-      {user.role === 'Admin' && (
-
+      {user.role=== 'Admin' && (
         <Link to="/departments">
           Departments
         </Link>
       )}
-
       <Link to="/history">
         History
       </Link>
-
       <Link to="/chat">
         Chat
       </Link>
-
-
       <span className="spacer" />
-
       <span className="who">
         {user.username} ({user.role})
       </span>
-
       <button onClick={logout}>
         Logout
       </button>
-
     </nav>
   );
 }
