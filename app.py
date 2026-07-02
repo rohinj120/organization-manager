@@ -20,13 +20,18 @@ from models import (
 )
 # ENV
 load_dotenv()
-JWT_SECRET = 'super_secret_jwt_key'
+JWT_SECRET = os.getenv('JWT_SECRET', 'super_secret_jwt_key')
 JWT_ALGORITHM = 'HS256'
 JWT_EXPIRE_HOURS = 24
+
+# CORS - allow both local dev and production frontend
+FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:5173')
+ALLOWED_ORIGINS = [origin.strip() for origin in FRONTEND_URL.split(',')]
+
 # APP
 app = FastAPI()
 
-sio = socketio.AsyncServer(async_mode='asgi', cors_allowed_origins=['http://localhost:5173'])
+sio = socketio.AsyncServer(async_mode='asgi', cors_allowed_origins=ALLOWED_ORIGINS)
 combined_app = socketio.ASGIApp(sio, app)
 
 sid_to_user = {}
@@ -34,7 +39,7 @@ user_to_sid = {}
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=['http://localhost:5173'],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=['*'],
     allow_headers=['*']
@@ -504,10 +509,16 @@ def seed():
 # SOCKET.IO CHAT
 @sio.event
 async def connect(sid, environ, auth):
-    user_id = auth.get('userId') if auth else None
-    if user_id:
-        sid_to_user[sid] = int(user_id)
-        user_to_sid[int(user_id)] = sid
+    token = auth.get('token') if auth else None
+    if not token:
+        return False
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+    except JWTError:
+        return False
+    user_id = int(payload['user_id'])
+    sid_to_user[sid] = user_id
+    user_to_sid[user_id] = sid
 
 @sio.event
 async def disconnect(sid):
@@ -593,4 +604,4 @@ seed()
 if __name__ == '__main__':
     import uvicorn
     port = int(os.getenv('PORT', '4000'))
-    uvicorn.run('app:combined_app', host='127.0.0.1', port=port, reload=True)
+    uvicorn.run('app:combined_app', host='0.0.0.0', port=port, reload=True)
