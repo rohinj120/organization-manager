@@ -23,7 +23,9 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run tests
-        run: pytest || ( [ $? -eq 5 ] && echo "No tests collected yet, skipping" )
+        run: |
+          pip install pytest
+          pytest || ( [ $? -eq 5 ] && echo "No tests collected yet, skipping" )
 
   frontend:
     name: Frontend (Node)
