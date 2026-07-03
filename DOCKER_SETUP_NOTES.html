@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Docker Setup Notes — Job Platform</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --border: #30363d;
+    --text: #c9d1d9;
+    --muted: #8b949e;
+    --heading: #f0f6fc;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --red: #f85149;
+    --code-bg: #010409;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+  }
+  .wrapper {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 24px;
+    margin-bottom: 40px;
+  }
+  header .eyebrow {
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+  }
+  header h1 {
+    color: var(--heading);
+    font-size: 32px;
+    margin: 0 0 8px;
+  }
+  header p {
+    color: var(--muted);
+    margin: 0;
+    font-size: 15px;
+  }
+  h2 {
+    color: var(--heading);
+    font-size: 22px;
+    margin: 48px 0 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h2 .num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(88,166,255,0.15);
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  h3 {
+    color: var(--heading);
+    font-size: 16px;
+    margin: 28px 0 12px;
+  }
+  p { color: var(--text); }
+  code {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 0.9em;
+    color: #79c0ff;
+  }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 18px;
+    overflow-x: auto;
+    font-size: 13px;
+    margin: 12px 0 20px;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    color: #c9d1d9;
+  }
+  .file-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(63,185,80,0.12);
+    color: var(--green);
+    border: 1px solid rgba(63,185,80,0.35);
+    border-radius: 6px;
+    padding: 3px 10px;
+    font-size: 13px;
+    font-family: Consolas, monospace;
+    margin: 20px 0 4px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 24px;
+    font-size: 14px;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: var(--panel);
+    color: var(--heading);
+    font-weight: 600;
+  }
+  td {
+    color: var(--text);
+    background: rgba(255,255,255,0.01);
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 16px 0 24px;
+  }
+  .badge-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 16px 0 8px;
+  }
+  .badge {
+    background: rgba(88,166,255,0.12);
+    color: var(--accent);
+    border: 1px solid rgba(88,166,255,0.3);
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  ul { padding-left: 22px; }
+  li { margin-bottom: 8px; }
+  .summary-list li::marker { color: var(--accent); }
+  .root-cause {
+    background: rgba(248,81,73,0.08);
+    border: 1px solid rgba(248,81,73,0.35);
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin-top: 20px;
+  }
+  .root-cause strong { color: var(--red); }
+  footer {
+    margin-top: 64px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <header>
+    <div class="eyebrow">Engineering Notes</div>
+    <h1>Docker Setup — Job Platform</h1>
+    <p>What we did to containerize the app locally and wire up automated Docker builds via GitHub Actions.</p>
+    <div class="badge-row">
+      <span class="badge">FastAPI</span>
+      <span class="badge">React + Vite</span>
+      <span class="badge">Postgres</span>
+      <span class="badge">Docker Compose</span>
+      <span class="badge">GitHub Actions</span>
+      <span class="badge">GHCR</span>
+    </div>
+  </header>
+
+  <h2><span class="num">1</span>Local Docker Setup</h2>
+  <p>Goal: run the whole stack — Postgres, the FastAPI backend, and the React frontend — in containers on one machine with a single command.</p>
+
+  <h3>Files created</h3>
+
+  <div class="file-label">Dockerfile (project root)</div>
+  <pre><code>FROM python:3.11-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
+EXPOSE 4000
+CMD ["uvicorn", "app:combined_app", "--host", "0.0.0.0", "--port", "4000"]</code></pre>
+
+  <div class="file-label">.dockerignore (project root)</div>
+  <pre><code>__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+frontend/node_modules
+frontend/dist
+.git</code></pre>
+
+  <div class="file-label">frontend/Dockerfile</div>
+  <pre><code>FROM node:20-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+COPY . .
+RUN npm run build
+
+FROM nginx:alpine
+COPY --from=build /app/dist /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+EXPOSE 80</code></pre>
+
+  <div class="file-label">frontend/nginx.conf</div>
+  <pre><code>server {
+    listen 80;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    location / {
+        try_files $uri /index.html;
+    }
+    location /api/ {
+        proxy_pass http://backend:4000/api/;
+        proxy_set_header Host $host;
+    }
+    location /socket.io/ {
+        proxy_pass http://backend:4000/socket.io/;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+    }
+}</code></pre>
+
+  <div class="file-label">docker-compose.yml (project root)</div>
+  <pre><code>services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jobplatform
+      POSTGRES_PASSWORD: jobplatform
+      POSTGRES_DB: jobplatform
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  backend:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://jobplatform:jobplatform@db:5432/jobplatform
+      JWT_SECRET: ${JWT_SECRET:-change-me}
+      PORT: 4000
+    depends_on:
+      - db
+    ports:
+      - "4000:4000"
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  db_data:</code></pre>
+
+  <h3>Running it</h3>
+  <div class="card">
+    <code>docker compose up --build</code>
+    <p style="margin-top:12px; margin-bottom:0;">Then open <code>http://localhost:5173</code>. The frontend container's nginx proxies <code>/api/</code> and <code>/socket.io/</code> to the backend container.</p>
+  </div>
+
+  <h3>Bugs hit and fixed</h3>
+  <table>
+    <tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr>
+    <tr>
+      <td><code>services.backend.build must be a string</code></td>
+      <td><code>build:</code> had no value</td>
+      <td>Changed to <code>build: .</code></td>
+    </tr>
+    <tr>
+      <td><code>unable to get image ... dockerDesktopLinuxEngine</code></td>
+      <td>Docker Desktop wasn't running</td>
+      <td>Started Docker Desktop, waited for "Engine running"</td>
+    </tr>
+    <tr>
+      <td><code>vite: not found</code></td>
+      <td>Missing <code>npm install</code> / <code>COPY . .</code> before build</td>
+      <td>Added both steps to frontend Dockerfile</td>
+    </tr>
+    <tr>
+      <td><code>[MISSING_EXPORT] "UseNavigate"</code></td>
+      <td>Typo'd extra import in <code>App.jsx</code></td>
+      <td>Removed the bad import</td>
+    </tr>
+    <tr>
+      <td><code>unknown directive "root/usr/share/nginx/html"</code></td>
+      <td>Missing space in <code>nginx.conf</code></td>
+      <td>Changed to <code>root /usr/share/nginx/html;</code></td>
+    </tr>
+  </table>
+
+  <h2><span class="num">2</span>Linking Docker to GitHub (CI/CD)</h2>
+  <p>Goal: every push to <code>main</code> automatically builds the backend and frontend Docker images and publishes them — no Docker Hub account needed.</p>
+
+  <h3>Registry choice</h3>
+  <p><strong>GitHub Container Registry (GHCR)</strong> — authenticates with GitHub's built-in <code>secrets.GITHUB_TOKEN</code>, no extra secrets to manage.</p>
+
+  <div class="file-label">.github/workflows/docker-publish.yml</div>
+  <pre><code>name: Build and Push Docker Images
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/job-platform-backend:latest
+
+      - name: Build and push frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/job-platform-frontend:latest</code></pre>
+
+  <p>Result — every push to <code>main</code> publishes:</p>
+  <ul>
+    <li><code>ghcr.io/rohinj120/job-platform-backend:latest</code></li>
+    <li><code>ghcr.io/rohinj120/job-platform-frontend:latest</code></li>
+  </ul>
+  <p>Visible under the GitHub profile's <strong>Packages</strong> tab.</p>
+
+  <h3>Bugs hit and fixed</h3>
+  <table>
+    <tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr>
+    <tr>
+      <td><code>Unrecognized named-value: 'secret'</code></td>
+      <td>Typo'd <code>secret.GITHUB_TOKEN</code></td>
+      <td>Corrected to <code>secrets.GITHUB_TOKEN</code></td>
+    </tr>
+    <tr>
+      <td><code>Unable to resolve action actions/check</code></td>
+      <td>Typo'd <code>actions/check@v4</code></td>
+      <td>Corrected to <code>actions/checkout@v4</code></td>
+    </tr>
+    <tr>
+      <td><code>failed to read dockerfile: no such file or directory</code></td>
+      <td>Docker files created locally but never pushed to GitHub</td>
+      <td>Committed and pushed all Docker-related files</td>
+    </tr>
+    <tr>
+      <td><code>"/requirements.txt": not found</code></td>
+      <td>File committed as <code>Requirements.txt</code>; Linux runners are case-sensitive</td>
+      <td>Renamed via <code>git mv</code> to lowercase</td>
+    </tr>
+    <tr>
+      <td><code>UseNavigate</code> missing-export error again</td>
+      <td>Local fix to <code>App.jsx</code> was never committed/pushed</td>
+      <td>Committed and pushed the corrected file</td>
+    </tr>
+  </table>
+
+  <h2><span class="num">3</span>Pre-existing ci.yml Workflow</h2>
+  <p>Not originally part of the Docker work, but it shares the same codebase and hit the same root causes:</p>
+  <ul class="summary-list">
+    <li><strong>Backend (Python)</strong> failed on <code>Requirements.txt</code> case mismatch — fixed by pointing to lowercase <code>requirements.txt</code>.</li>
+    <li><strong>Backend (Python)</strong> then failed with <code>pytest: command not found</code> — fixed by adding <code>pip install pytest</code> before the test step.</li>
+    <li><strong>Frontend (Node)</strong> failed on the same <code>UseNavigate</code> typo — resolved once the real fix was committed and pushed.</li>
+  </ul>
+
+  <h2><span class="num">4</span>End State</h2>
+  <div class="card">
+    <ul class="summary-list" style="margin:0;">
+      <li><code>docker compose up --build</code> runs the full stack locally.</li>
+      <li>Every push to <code>main</code> triggers two green GitHub Actions workflows: <strong>docker-publish.yml</strong> and <strong>ci.yml</strong>.</li>
+    </ul>
+  </div>
+
+  <div class="root-cause">
+    <strong>Root cause behind most failures:</strong> fixes were repeatedly made locally (in the editor) but not committed and pushed, so GitHub kept rebuilding against stale, broken code. Always check <code>git status</code> before assuming a fix is live on GitHub.
+  </div>
+
+  <footer>
+    Job Platform — Docker &amp; CI/CD setup notes
+  </footer>
+
+</div>
+</body>
+</html>
